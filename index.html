@@ -116,6 +116,41 @@
       display: none;
     }
 
+    .login-tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .login-tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 0;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: -1px;
+    }
+
+    .login-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .login-success {
+      color: var(--accent);
+      font-size: 13px;
+      margin-top: 14px;
+      text-align: center;
+      display: none;
+    }
+
     /* ── LAYOUT PRINCIPAL ── */
     #app-view { display: none; }
 
@@ -600,12 +635,34 @@
   <div class="login-box">
     <div class="login-logo">PracticaTest</div>
     <div class="login-sub">Portal de Afiliados</div>
-    <label>Correo electrónico</label>
-    <input type="email" id="login-email" placeholder="tu@correo.com" />
-    <label>Contraseña</label>
-    <input type="password" id="login-password" placeholder="••••••••" />
-    <button class="btn-primary" id="login-btn">Ingresar</button>
-    <div class="login-error" id="login-error">Correo o contraseña incorrectos.</div>
+
+    <div class="login-tabs">
+      <button class="login-tab active" id="tab-login-btn">Ingresar</button>
+      <button class="login-tab" id="tab-register-btn">Registrarse</button>
+    </div>
+
+    <!-- FORM LOGIN -->
+    <div id="form-login">
+      <label>Correo electrónico</label>
+      <input type="email" id="login-email" placeholder="tu@correo.com" />
+      <label>Contraseña</label>
+      <input type="password" id="login-password" placeholder="••••••••" />
+      <button class="btn-primary" id="login-btn">Ingresar</button>
+      <div class="login-error" id="login-error">Correo o contraseña incorrectos.</div>
+    </div>
+
+    <!-- FORM REGISTRO -->
+    <div id="form-register" style="display:none">
+      <label>Nombre completo</label>
+      <input type="text" id="reg-nombre" placeholder="Tu nombre" />
+      <label>Correo electrónico</label>
+      <input type="email" id="reg-email" placeholder="tu@correo.com" />
+      <label>Contraseña</label>
+      <input type="password" id="reg-password" placeholder="Mínimo 6 caracteres" />
+      <button class="btn-primary" id="register-btn">Crear cuenta</button>
+      <div class="login-error" id="register-error"></div>
+      <div class="login-success" id="register-success">¡Cuenta creada! Ya puedes ingresar con tus datos.</div>
+    </div>
   </div>
 </div>
 
@@ -625,6 +682,7 @@
       <button class="tab-btn active" data-tab="dashboard">Mi Dashboard</button>
       <button class="tab-btn" data-tab="afiliados">Afiliados</button>
       <button class="tab-btn" data-tab="estadisticas">Estadísticas</button>
+      <button class="tab-btn" data-tab="pendientes">Nuevos registros <span id="badge-pendientes" style="background:var(--accent);color:#0f0f0f;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:4px;display:none"></span></button>
     </div>
 
     <!-- VISTA DASHBOARD -->
@@ -683,6 +741,15 @@
       </div>
       <div class="table-wrap">
         <div id="stats-table-body"><div class="loading">Cargando</div></div>
+      </div>
+    </div>
+
+    <!-- VISTA ADMIN: NUEVOS REGISTROS -->
+    <div id="tab-pendientes" class="admin-wrap" style="display:none">
+      <div class="section-title">Nuevos registros</div>
+      <div class="section-sub">Afiliados que se registraron y aún no tienen datos cargados</div>
+      <div class="table-wrap">
+        <div id="pendientes-table-body"><div class="loading">Cargando</div></div>
       </div>
     </div>
   </div>
@@ -782,6 +849,22 @@
   }
 
   // ── AUTH ──
+  // ── TABS LOGIN/REGISTRO ──
+  document.getElementById('tab-login-btn').addEventListener('click', () => {
+    document.getElementById('tab-login-btn').classList.add('active');
+    document.getElementById('tab-register-btn').classList.remove('active');
+    document.getElementById('form-login').style.display = 'block';
+    document.getElementById('form-register').style.display = 'none';
+  });
+
+  document.getElementById('tab-register-btn').addEventListener('click', () => {
+    document.getElementById('tab-register-btn').classList.add('active');
+    document.getElementById('tab-login-btn').classList.remove('active');
+    document.getElementById('form-register').style.display = 'block';
+    document.getElementById('form-login').style.display = 'none';
+  });
+
+  // ── LOGIN ──
   document.getElementById('login-btn').addEventListener('click', async () => {
     const email = document.getElementById('login-email').value.trim();
     const pass = document.getElementById('login-password').value;
@@ -798,6 +881,40 @@
 
   document.getElementById('login-password').addEventListener('keydown', e => {
     if (e.key === 'Enter') document.getElementById('login-btn').click();
+  });
+
+  // ── REGISTRO ──
+  document.getElementById('register-btn').addEventListener('click', async () => {
+    const nombre = document.getElementById('reg-nombre').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const pass = document.getElementById('reg-password').value;
+    const errEl = document.getElementById('register-error');
+    const okEl = document.getElementById('register-success');
+    errEl.style.display = 'none';
+    okEl.style.display = 'none';
+
+    if (!nombre) { errEl.textContent = 'Ingresa tu nombre.'; errEl.style.display = 'block'; return; }
+    if (!email)  { errEl.textContent = 'Ingresa tu correo.'; errEl.style.display = 'block'; return; }
+    if (pass.length < 6) { errEl.textContent = 'La contraseña debe tener al menos 6 caracteres.'; errEl.style.display = 'block'; return; }
+
+    const { data, error } = await sb.auth.signUp({ email, password: pass });
+    if (error) { errEl.textContent = error.message; errEl.style.display = 'block'; return; }
+
+    // Guardar nombre en tabla afiliados
+    if (data.user) {
+      await sb.from('afiliados').insert({ id: data.user.id, email, nombre });
+    }
+
+    okEl.style.display = 'block';
+    document.getElementById('reg-nombre').value = '';
+    document.getElementById('reg-email').value = '';
+    document.getElementById('reg-password').value = '';
+
+    // Volver al login después de 2 segundos
+    setTimeout(() => {
+      document.getElementById('tab-login-btn').click();
+      document.getElementById('login-email').value = email;
+    }, 2000);
   });
 
   document.getElementById('logout-btn').addEventListener('click', async () => {
@@ -831,13 +948,17 @@
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         const tab = btn.dataset.tab;
-        document.getElementById('tab-dashboard').style.display = tab === 'dashboard' ? 'block' : 'none';
-        document.getElementById('tab-afiliados').style.display = tab === 'afiliados' ? 'block' : 'none';
+        document.getElementById('tab-dashboard').style.display    = tab === 'dashboard'    ? 'block' : 'none';
+        document.getElementById('tab-afiliados').style.display    = tab === 'afiliados'    ? 'block' : 'none';
         document.getElementById('tab-estadisticas').style.display = tab === 'estadisticas' ? 'block' : 'none';
-        if (tab === 'afiliados') loadAfiliados();
+        document.getElementById('tab-pendientes').style.display   = tab === 'pendientes'   ? 'block' : 'none';
+        if (tab === 'afiliados')    loadAfiliados();
         if (tab === 'estadisticas') loadStatsAdmin();
+        if (tab === 'pendientes')   loadPendientes();
       });
     });
+    // Cargar badge de pendientes
+    checkPendientes();
   }
 
   // ── FILTROS ──
@@ -1274,6 +1395,61 @@
     document.getElementById('modal-stat').classList.remove('open');
     loadStatsAdmin();
   });
+
+  // ── ADMIN: PENDIENTES ──
+  async function checkPendientes() {
+    const { data } = await sb.from('afiliados')
+      .select('id')
+      .not('id', 'in', `(select distinct afiliado_id from estadisticas)`);
+    const count = data ? data.length : 0;
+    const badge = document.getElementById('badge-pendientes');
+    if (count > 0) {
+      badge.textContent = count;
+      badge.style.display = 'inline';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  async function loadPendientes() {
+    document.getElementById('pendientes-table-body').innerHTML = '<div class="loading">Cargando</div>';
+    const { data: todos } = await sb.from('afiliados').select('id, nombre, email');
+    const { data: conStats } = await sb.from('estadisticas').select('afiliado_id');
+    const idsConStats = new Set((conStats || []).map(s => s.afiliado_id));
+    const pendientes = (todos || []).filter(a => !idsConStats.has(a.id));
+
+    if (pendientes.length === 0) {
+      document.getElementById('pendientes-table-body').innerHTML = '<div class="empty-state">No hay afiliados sin datos. ¡Todo al día!</div>';
+      return;
+    }
+
+    const rows = pendientes.map(a => `
+      <tr>
+        <td>${a.nombre || '—'}</td>
+        <td>${a.email}</td>
+        <td style="color:var(--text-muted);font-size:12px">Sin datos cargados</td>
+        <td>
+          <button class="btn-edit" onclick="
+            document.querySelector('[data-tab=estadisticas]').click();
+            setTimeout(() => {
+              document.getElementById('btn-nueva-stat').click();
+              setTimeout(() => {
+                const sel = document.getElementById('stat-afiliado');
+                for(let o of sel.options){ if(o.value==='${a.id}'){o.selected=true;break;} }
+              }, 300);
+            }, 100);
+          ">Cargar datos</button>
+        </td>
+      </tr>
+    `).join('');
+
+    document.getElementById('pendientes-table-body').innerHTML = `
+      <table>
+        <thead><tr><th>Nombre</th><th>Email</th><th>Estado</th><th>Acción</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
 
   // ── CHECK SESSION ──
   sb.auth.getSession().then(({ data }) => {
